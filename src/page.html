@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Printer</title>
+<style>
+:root{--bg:#f4f5f3;--card:#fff;--ink:#1d2321;--dim:#66706c;--line:#dde1de;--ok:#1f7a4d;--busy:#1c5fa8;--bad:#b3261e;--radius:10px}
+@media (prefers-color-scheme:dark){:root{--bg:#151917;--card:#1e2321;--ink:#e8ecea;--dim:#9aa5a0;--line:#323936;--ok:#5cc48f;--busy:#7db4ee;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",Roboto,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+#state{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--c,var(--dim));border-radius:var(--radius);padding:18px 20px}
+#state h1{margin:0;font-size:28px;line-height:1.2;color:var(--c,var(--ink))}
+#state p{margin:6px 0 0}
+.name{color:var(--dim);font-size:14px}
+h2{font-size:17px;margin:28px 0 8px}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+li{display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+li>div{flex:1;min-width:0}
+.t{overflow-wrap:anywhere}
+.s{color:var(--dim);font-size:14px}
+.bad{color:var(--bad)}
+button{font:inherit;min-height:40px;padding:6px 14px;border:1px solid var(--bad);border-radius:8px;background:none;color:var(--bad);cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible{outline:3px solid var(--busy);outline-offset:2px}
+.none{padding:14px 16px;color:var(--dim)}
+footer{margin-top:28px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<section id="state" aria-live="polite"><div class="name" id="pname"></div><h1 id="title">Checking…</h1><p id="msg"></p></section>
+<h2>Now printing and waiting</h2>
+<ul id="queue"></ul>
+<h2>Recent prints</h2>
+<ul id="recent"></ul>
+<footer id="foot"></footer>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)}, busy=false;
+var colors={ready:'var(--ok)',printing:'var(--busy)',problem:'var(--bad)'}, titles={ready:'Ready',printing:'Printing',problem:'Needs attention'};
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+function when(s){var d=new Date(s*1000),n=new Date(),t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'Today '+t:d.toLocaleDateString()+' '+t}
+function pages(n,c){return n?(n+(n===1?' page':' pages')+(c>1?' × '+c+' copies':'')):''}
+function row(j,q){
+  var li=el('li'),d=el('div');li.appendChild(d);d.appendChild(el('div','t',j.name));
+  d.appendChild(el('div','s'+(j.bad?' bad':''),[j.status,pages(j.pages,j.copies),j.from,when(j.time)].filter(Boolean).join(' · ')));
+  if(q){var b=el('button','','Cancel');b.setAttribute('aria-label','Cancel '+j.name);b.onclick=function(){b.disabled=true;
+    fetch('/api/cancel?id='+j.id+'&win='+j.win,{method:'POST',headers:{'X-WifiPrint':'1'}}).then(load,load)};li.appendChild(b)}
+  return li}
+function list(id,a,q,none){var u=$(id);u.textContent='';if(!a.length){u.appendChild(el('li','none',none));return}a.forEach(function(j){u.appendChild(row(j,q))})}
+function load(){
+  if(busy)return;busy=true;
+  fetch('/api/status',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(s){
+    $('state').style.setProperty('--c',colors[s.level]);$('title').textContent=titles[s.level];$('msg').textContent=s.message;$('pname').textContent=s.printer;
+    list('queue',s.queue,true,'Nothing is waiting.');list('recent',s.recent,false,'No prints yet.');
+    $('foot').textContent=s.local?(s.archive?'Copies of Wi-Fi prints are in the "Printed files" folder on the desktop, and are deleted after 90 days.':''):'Document names show only for prints sent from this device.';
+    document.title=(s.level==='problem'?'⚠ ':'')+titles[s.level]+' – Printer'
+  }).catch(function(){$('state').style.setProperty('--c',colors.problem);$('title').textContent='No connection';$('msg').textContent='The printer PC is not answering. Check that it is on and that you are on the home Wi-Fi.';document.title='⚠ Printer'})
+  .then(function(){busy=false})}
+load();setInterval(function(){if(!document.hidden)load()},4000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+</script>
+</body>
+</html>
