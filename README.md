@@ -73,7 +73,11 @@ If it does not appear, check that **Default Print Service** is on in the phone's
 
 ### 6. Print from another Windows PC
 
-Copy **`Add-WiFi-Printer.bat`** to that PC and double-click it. Type the address of the printer PC when it asks. The printer appears as **[WiFi] your printer name**, and your default printer stays the same.
+On the other Windows PC, download this file:
+
+### ⬇ [Add-WiFi-Printer.bat](https://github.com/achma-learning/print-over-wifi/releases/latest/download/Add-WiFi-Printer.bat)
+
+Double-click it, accept the administrator question, and type the address of the printer PC when it asks. If the browser or Windows warns about the file, that is because it comes from the internet; you can [read it first](Add-WiFi-Printer.bat). The printer appears as **[WiFi] your printer name**, and your default printer stays the same.
 
 To skip the question, write the address in the file's third line before sharing it: `set "PRINTER_PC=192.168.1.50"`.
 
