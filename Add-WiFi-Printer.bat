@@ -23,11 +23,15 @@ try {
     if ($ip -notmatch '^[A-Za-z0-9.-]+$') { throw 'That is not an address.' }
     $url = "http://${ip}:$port/ipp/print"
     Write-Host 'Looking for the printer PC...'
-    try { $name = '[WiFi] ' + (Invoke-RestMethod "http://${ip}:$port/api/status" -TimeoutSec 8).printer }
+    try { $shown = "$((Invoke-RestMethod "http://${ip}:$port/api/status" -TimeoutSec 8).printer)" }
     catch { throw 'The printer PC does not answer. Check the address, that the PC is on, and that this PC is on the same network.' }
     # Characters that Windows does not allow in printer names
-    $name = $name -replace '[\\,!"]', ' '
+    $shown = $shown -replace '[\\,!"]', ' '
+    $name = "print-over-wifi $shown".Trim(); $oldName = "[WiFi] $shown".Trim()
     if (@(Get-Printer | Where-Object { $_.Name -eq $name }).Count) { Say "Already set up: $name" Green; return }
+    # Set up earlier with the old name: only rename it
+    $before = @(Get-Printer | Where-Object { $_.Name -eq $oldName -and $_.DriverName -eq 'Microsoft IPP Class Driver' })
+    if ($before.Count) { Rename-Printer -InputObject $before[0] -NewName $name -ErrorAction Stop; Say "RENAMED: $oldName is now $name" Green; return }
 
     $old = Get-WmiObject Win32_Printer -Filter 'Default=True'
 
@@ -38,7 +42,8 @@ try {
         }
         Write-Host 'Adding the printer (can take a minute)...'
         $before = @(Get-Printer | ForEach-Object { $_.Name })
-        Add-Printer -IppURL $url -ErrorAction Stop
+        try { Add-Printer -IppURL $url -ErrorAction Stop }
+        catch { throw "$($_.Exception.Message) If this PC already has this Wi-Fi printer under another name, use that one, or remove it and run this file again." }
         for ($i = 0; $i -lt 20 -and -not $mine.Count; $i++) {
             Start-Sleep 1
             $mine = @(Get-Printer | Where-Object { $before -notcontains $_.Name -and $_.DriverName -eq 'Microsoft IPP Class Driver' })
