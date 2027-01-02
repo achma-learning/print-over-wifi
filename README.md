@@ -112,6 +112,7 @@ Open `http://192.168.1.50:631/` on any device at home to see the queue or cancel
 
 - [Our setup and what we learned](docs/our-setup.md)
 - [Extra: let the same PC share drivers with the world](extras/driver-sharing/README.md)
+- [Extra: show your security cameras on the same PC](extras/camera-view/README.md), with SmartPSS Lite
 - `tests/test_client.py`: test program for the print service
 
 Built at home with the help of [Claude Code](https://claude.com/claude-code). [MIT licence](LICENSE): use it, change it, share it.
